@@ -1656,9 +1656,10 @@
     const p = game.player;
     const lvl = game.level;
 
-    // Update world mouse coordinates
-    input.worldMouseX = input.mouseX + (game.cam.x - view.w * 0.5);
-    input.worldMouseY = input.mouseY + (game.cam.y - view.h * 0.5);
+    // Update world mouse coordinates using responsive single-screen transform
+    const t = getSceneTransform(lvl);
+    input.worldMouseX = (input.mouseX - t.offsetX) / t.scale;
+    input.worldMouseY = (input.mouseY - t.offsetY) / t.scale;
 
     // Player cooldowns & regen
     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
@@ -2252,20 +2253,35 @@
     targetCtx.closePath();
   }
 
+  function getSceneTransform(lvl) {
+    const padX = 18;
+    const padTop = game.mode === "title" ? 18 : 66;
+    const padBottom = game.mode === "title" ? 18 : 40;
+    const availW = Math.max(200, view.w - padX * 2);
+    const availH = Math.max(160, view.h - padTop - padBottom);
+    const scale = Math.min(availW / lvl.width, availH / lvl.height);
+    const offsetX = Math.round((view.w - lvl.width * scale) * 0.5);
+    const offsetY = Math.round(padTop + (availH - lvl.height * scale) * 0.5);
+    return { scale, offsetX, offsetY };
+  }
+
   function render() {
     const lvl = game.level;
     if (!lvl) return;
 
     const shakeX = game.cam.shake > 0 ? rand(-game.cam.shake, game.cam.shake) : 0;
     const shakeY = game.cam.shake > 0 ? rand(-game.cam.shake, game.cam.shake) : 0;
-    const offsetX = Math.round(view.w * 0.5 - game.cam.x + shakeX);
-    const offsetY = Math.round(view.h * 0.5 - game.cam.y + shakeY);
+    const tf = getSceneTransform(lvl);
+    const scale = tf.scale;
+    const offsetX = tf.offsetX + shakeX;
+    const offsetY = tf.offsetY + shakeY;
 
     ctx.fillStyle = "#05080d";
     ctx.fillRect(0, 0, view.w, view.h);
 
     ctx.save();
     ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
 
     // 1. Baked facility floor
     ctx.drawImage(floorCanvas, 0, 0);
@@ -2383,11 +2399,12 @@
     ctx.restore();
 
     // 11. Dynamic Darkness & Raycast Lighting Composite Layer
-    renderLightingOverlay(offsetX, offsetY, guardCones, camCones);
+    renderLightingOverlay(offsetX, offsetY, scale, guardCones, camCones);
 
     // 12. Crisp post-lighting glowing accents (visors, alertness icons, edge nav, floating text)
     ctx.save();
     ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
 
     renderWallBlueprintEdges(ctx, lvl.walls);
     renderLightFixtures(ctx);
@@ -2419,7 +2436,7 @@
     }
   }
 
-  function renderLightingOverlay(offsetX, offsetY, guardCones, camCones) {
+  function renderLightingOverlay(offsetX, offsetY, scale, guardCones, camCones) {
     const lc = lightCtx;
     lc.globalCompositeOperation = "source-over";
     lc.clearRect(0, 0, view.w, view.h);
@@ -2428,6 +2445,7 @@
 
     lc.save();
     lc.translate(offsetX, offsetY);
+    lc.scale(scale, scale);
     lc.globalCompositeOperation = "destination-out";
 
     const punchRadial = (x, y, r, strength = 1) => {
@@ -2506,6 +2524,7 @@
     // Subtle additive color wash for facility lights
     ctx.save();
     ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
     ctx.globalCompositeOperation = "lighter";
     for (const l of game.lights) {
       if (l.disabledTimer > 0) continue;
