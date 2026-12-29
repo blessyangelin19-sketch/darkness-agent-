@@ -559,9 +559,9 @@
             { x: 645, y: 630 },
             { x: 325, y: 630 },
           ],
-          speed: 78,
-          range: 245,
-          fov: 0.44,
+          speed: 64,
+          range: 225,
+          fov: 0.38,
         },
         {
           patrol: [
@@ -570,9 +570,9 @@
             { x: 685, y: 540 },
             { x: 685, y: 220 },
           ],
-          speed: 84,
-          range: 240,
-          fov: 0.42,
+          speed: 68,
+          range: 220,
+          fov: 0.38,
         },
       ],
       cameras: [
@@ -580,10 +580,10 @@
           x: 880,
           y: 250,
           baseAngle: 0.15,
-          sweepHalf: 0.65,
-          sweepSpeed: 0.72,
-          range: 230,
-          fov: 0.34,
+          sweepHalf: 0.6,
+          sweepSpeed: 0.55,
+          range: 210,
+          fov: 0.3,
         },
       ],
       lights: [
@@ -593,9 +593,9 @@
         { x: 940, y: 600, radius: 210, color: "#ffaa5c", intensity: 0.35 },
       ],
       stencils: [
-        { x: 108, y: 300, text: "ENTRY-A" },
-        { x: 525, y: 325, text: "ATRIUM" },
-        { x: 1030, y: 295, text: "EXTRACT" },
+        { x: 82, y: 310, text: "MOVE [WASD]" },
+        { x: 420, y: 325, text: "BLACKOUT [SPACE]" },
+        { x: 1020, y: 295, text: "EXIT DOOR" },
       ],
     },
 
