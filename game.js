@@ -2292,6 +2292,7 @@
       <div class="stat-box"><div class="stat-label">EMP / TAKEDOWNS</div><div class="stat-val">${game.empHits} / ${game.takedowns}</div></div>
     `;
 
+    ui.btnNextSector.textContent = game.sectorIndex === 0 ? "CONTINUE TO LEVEL 2" : "NEXT SECTOR";
     ui.btnNextSector.classList.toggle("hidden", isFinal);
     renderSectorSelect();
     updateOverlays();
