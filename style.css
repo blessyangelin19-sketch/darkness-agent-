@@ -396,6 +396,45 @@ body {
   opacity: 0.7;
 }
 
+.objective-banner {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  background: rgba(8, 13, 21, 0.92);
+  border: 1px solid var(--panel-border-strong);
+  border-left: 3px solid var(--cyan);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--text-main);
+  z-index: 6;
+  pointer-events: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.4s ease;
+  backdrop-filter: blur(8px);
+  max-width: min(640px, 92vw);
+}
+
+.objective-banner.fade-out {
+  opacity: 0;
+}
+
+.obj-banner-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  background: var(--cyan-soft);
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
 /* Bottom Controls Strip */
 .controls-bar {
   position: absolute;

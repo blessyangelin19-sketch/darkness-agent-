@@ -1371,9 +1371,24 @@
     game.takedowns = 0;
     game.empHits = 0;
     game.alertGlobal = 0;
-    game.airlockOpen = false;
+    game.airlockOpen = game.sectorIndex === 0;
     game.exposureLevel = 0;
     game.blackoutTimer = 0;
+    game.bannerTimer = 6.5;
+
+    const banner = document.getElementById("objective-banner");
+    const bannerTag = document.getElementById("obj-banner-tag");
+    const bannerText = document.getElementById("obj-banner-text");
+    if (banner && bannerTag && bannerText) {
+      banner.classList.remove("fade-out");
+      if (game.sectorIndex === 0) {
+        bannerTag.textContent = "LEVEL 1 OBJECTIVE";
+        bannerText.innerHTML = 'Reach the <strong>EXIT DOOR</strong> without getting caught. Use <kbd>SPACE</kbd> for Blackout to slip past guards.';
+      } else {
+        bannerTag.textContent = `${lvl.code} OBJECTIVE`;
+        bannerText.innerHTML = `Upload all <strong>${lvl.cores.length} Data Cores</strong> and extract through the exit door unseen.`;
+      }
+    }
 
     game.cam.x = lvl.spawn.x;
     game.cam.y = lvl.spawn.y;
@@ -1700,6 +1715,13 @@
 
     game.time += dt;
     game.globalTime += dt;
+    if (game.bannerTimer > 0) {
+      game.bannerTimer -= dt;
+      if (game.bannerTimer <= 0) {
+        const banner = document.getElementById("objective-banner");
+        if (banner) banner.classList.add("fade-out");
+      }
+    }
 
     const p = game.player;
     const lvl = game.level;
@@ -3291,6 +3313,8 @@
     const showHud = game.mode === "playing" || game.mode === "paused";
     ui.hud.classList.toggle("hidden", !showHud);
     ui.controlsBar.classList.toggle("hidden", game.mode !== "playing");
+    const banner = document.getElementById("objective-banner");
+    if (banner) banner.classList.toggle("hidden", game.mode !== "playing");
     const blkBtn = document.getElementById("btn-blackout");
     if (blkBtn) blkBtn.classList.toggle("hidden", game.mode !== "playing");
     ui.overlayTitle.classList.toggle("hidden", game.mode !== "title");
