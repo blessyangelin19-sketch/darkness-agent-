@@ -215,6 +215,11 @@ body {
   box-shadow: 0 0 10px rgba(62, 226, 255, 0.5);
 }
 
+.blackout-fill {
+  background: linear-gradient(90deg, #6b46c1, #b794f4);
+  box-shadow: 0 0 10px rgba(159, 122, 234, 0.55);
+}
+
 /* Center Objectives */
 .hud-center {
   flex-direction: column;

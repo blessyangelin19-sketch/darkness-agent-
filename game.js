@@ -37,7 +37,9 @@
     dashCooldown: 0.28,
     maxEmp: 3,
     empRecharge: 9.0,
-    maxBlackout: 2,
+    maxBlackoutEnergy: 100,
+    blackoutCost: 45,
+    blackoutRecharge: 9.5,
     blackoutDuration: 5.0,
     blackoutRadius: 380,
     takedownRange: 48,
@@ -1253,7 +1255,7 @@
       energy: PLAYER_CFG.maxEnergy,
       emp: PLAYER_CFG.maxEmp,
       empTimer: 0,
-      blackout: PLAYER_CFG.maxBlackout,
+      blackoutEnergy: PLAYER_CFG.maxBlackoutEnergy,
       dashTime: 0,
       dashCooldown: 0,
       dashDirX: 1,
@@ -1519,11 +1521,12 @@
   function triggerBlackout() {
     const p = game.player;
     if (!p || game.mode !== "playing") return;
-    if (p.blackout <= 0) {
-      spawnText(p.x, p.y - 24, "NO BLACKOUT CHARGES", "#c3a6ff");
+    if (game.blackoutTimer > 0) return;
+    if (p.blackoutEnergy < PLAYER_CFG.blackoutCost) {
+      spawnText(p.x, p.y - 24, "LOW BLACKOUT ENERGY", "#c3a6ff");
       return;
     }
-    p.blackout -= 1;
+    p.blackoutEnergy -= PLAYER_CFG.blackoutCost;
     game.blackoutTimer = PLAYER_CFG.blackoutDuration;
     const rad = PLAYER_CFG.blackoutRadius;
 
@@ -1711,7 +1714,11 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.lureCooldown = Math.max(0, p.lureCooldown - dt);
     p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
-    if (game.blackoutTimer > 0) game.blackoutTimer = Math.max(0, game.blackoutTimer - dt);
+    if (game.blackoutTimer > 0) {
+      game.blackoutTimer = Math.max(0, game.blackoutTimer - dt);
+    } else {
+      p.blackoutEnergy = Math.min(PLAYER_CFG.maxBlackoutEnergy, p.blackoutEnergy + PLAYER_CFG.blackoutRecharge * dt);
+    }
     p.energy = Math.min(PLAYER_CFG.maxEnergy, p.energy + PLAYER_CFG.energyRegen * dt);
 
     if (p.emp < PLAYER_CFG.maxEmp) {
@@ -3222,14 +3229,10 @@
     }
     ui.emp.innerHTML = eHtml;
 
-    // Blackout pips
-    const blkEl = document.getElementById("hud-blackout");
-    if (blkEl) {
-      let bHtml = "";
-      for (let i = 0; i < PLAYER_CFG.maxBlackout; i++) {
-        bHtml += `<span class="${i < p.blackout ? "pip blk-on" : "pip"}"></span>`;
-      }
-      blkEl.innerHTML = bHtml;
+    // Blackout energy bar
+    const blkFill = document.getElementById("hud-blackout-fill");
+    if (blkFill) {
+      blkFill.style.width = `${Math.round((p.blackoutEnergy / PLAYER_CFG.maxBlackoutEnergy) * 100)}%`;
     }
 
     const hacked = game.cores.filter((c) => c.hacked).length;
