@@ -3234,6 +3234,27 @@
         continue;
       }
 
+      if (g.blindTimer > 0) {
+        target.save();
+        target.font = '700 9px "Cascadia Code", "Consolas", monospace';
+        target.fillStyle = "#c3a6ff";
+        target.textAlign = "center";
+        target.fillText(`BLIND ${g.blindTimer.toFixed(1)}s`, g.x, g.y - 22);
+        target.restore();
+        continue;
+      }
+
+      if (g.state === "suspicious") {
+        target.save();
+        target.strokeStyle = "rgba(255, 190, 77, 0.35)";
+        target.lineWidth = 1.5;
+        target.setLineDash([4, 4]);
+        target.beginPath();
+        target.arc(g.lastSeenX, g.lastSeenY, 12, 0, Math.PI * 2);
+        target.stroke();
+        target.restore();
+      }
+
       if (g.suspicion > 0.08 || g.state === "alert") {
         const isAlert = g.state === "alert";
         const col = isAlert ? PALETTE.danger : PALETTE.amber;
@@ -3252,6 +3273,8 @@
         target.textAlign = "center";
         target.textBaseline = "middle";
         target.fillText(isAlert ? "!" : "?", g.x, g.y - 27.5);
+        target.font = '700 8px "Cascadia Code", "Consolas", monospace';
+        target.fillText(isAlert ? "ALERT" : "SUSPICIOUS", g.x, g.y - 43);
         target.restore();
       }
     }
