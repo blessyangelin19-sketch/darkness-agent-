@@ -624,6 +624,16 @@
         { x: 900, y: 520, w: 34, h: 200 },
         { x: 1040, y: 320, w: 170, h: 34 },
         { x: 1080, y: 560, w: 50, h: 50 },
+        // Additional tactical obstacles
+        { x: 310, y: 660, w: 48, h: 48 },
+        { x: 1080, y: 150, w: 48, h: 48 },
+      ],
+      shiftingWalls: [
+        { x: 460, y: 380, w: 28, h: 96, axis: "y", amp: 65, speed: 1.25, phase: 0 },
+        { x: 960, y: 400, w: 80, h: 28, axis: "x", amp: 60, speed: 1.45, phase: 1.6 },
+      ],
+      movingPlatforms: [
+        { x: 610, y: 620, w: 130, h: 54, axis: "x", amp: 95, speed: 0.9, phase: 0 },
       ],
       cores: [
         { x: 330, y: 140 },
@@ -660,9 +670,20 @@
             { x: 1265, y: 265 },
             { x: 1005, y: 265 },
           ],
-          speed: 86,
-          range: 235,
-          fov: 0.42,
+          speed: 92,
+          range: 245,
+          fov: 0.44,
+        },
+        {
+          patrol: [
+            { x: 360, y: 380 },
+            { x: 520, y: 380 },
+            { x: 520, y: 515 },
+            { x: 360, y: 515 },
+          ],
+          speed: 90,
+          range: 240,
+          fov: 0.44,
         },
       ],
       cameras: [
@@ -1241,6 +1262,16 @@
     game.sectorIndex = clamp(index, 0, SECTORS.length - 1);
     const lvl = SECTORS[game.sectorIndex];
     game.level = lvl;
+    game.shiftingWalls = (lvl.shiftingWalls || []).map((sw) => ({
+      ...sw,
+      baseX: sw.x,
+      baseY: sw.y,
+    }));
+    game.movingPlatforms = (lvl.movingPlatforms || []).map((mp) => ({
+      ...mp,
+      baseX: mp.x,
+      baseY: mp.y,
+    }));
     game.segments = buildWallSegments(lvl.walls);
     bakeFloor(lvl);
 
@@ -1784,6 +1815,29 @@
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     resolveCircleWalls(p, lvl.walls);
+
+    // Animate shifting walls & moving platforms (Level 2+ hazards)
+    if (game.shiftingWalls && game.shiftingWalls.length > 0) {
+      for (const sw of game.shiftingWalls) {
+        const off = Math.sin(game.globalTime * sw.speed + sw.phase) * sw.amp;
+        sw.x = sw.axis === "x" ? sw.baseX + off : sw.baseX;
+        sw.y = sw.axis === "y" ? sw.baseY + off : sw.baseY;
+      }
+      resolveCircleWalls(p, game.shiftingWalls);
+    }
+    if (game.movingPlatforms && game.movingPlatforms.length > 0) {
+      for (const mp of game.movingPlatforms) {
+        const prevX = mp.x;
+        const prevY = mp.y;
+        const off = Math.sin(game.globalTime * mp.speed + mp.phase) * mp.amp;
+        mp.x = mp.axis === "x" ? mp.baseX + off : mp.baseX;
+        mp.y = mp.axis === "y" ? mp.baseY + off : mp.baseY;
+        if (pointInRect(p.x, p.y, mp)) {
+          p.x += mp.x - prevX;
+          p.y += mp.y - prevY;
+        }
+      }
+    }
 
     const speed = Math.hypot(p.vx, p.vy);
     if (speed > 20) {
@@ -2675,7 +2729,21 @@
     }
 
     // 3. Raised pixel-art industrial walls & obstacles with rivets and bevels
-    for (const w of walls) {
+    if (game.movingPlatforms) {
+      for (const mp of game.movingPlatforms) {
+        target.fillStyle = "#142232";
+        target.fillRect(mp.x, mp.y, mp.w, mp.h);
+        target.strokeStyle = PALETTE.cyan;
+        target.lineWidth = 2;
+        target.strokeRect(mp.x + 1, mp.y + 1, mp.w - 2, mp.h - 2);
+        target.fillStyle = "rgba(62, 226, 255, 0.2)";
+        for (let lx = mp.x + 12; lx < mp.x + mp.w - 10; lx += 18) {
+          target.fillRect(lx, mp.y + 8, 6, mp.h - 16);
+        }
+      }
+    }
+    const allWalls = game.shiftingWalls && game.shiftingWalls.length ? walls.concat(game.shiftingWalls) : walls;
+    for (const w of allWalls) {
       // Lower 3D front face
       target.fillStyle = "#0e151f";
       target.fillRect(w.x, w.y, w.w, w.h);
