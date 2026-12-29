@@ -605,6 +605,7 @@
       width: 1360,
       height: 840,
       parTime: 65,
+      countdown: 65,
       spawn: { x: 105, y: 725 },
       airlock: { x: 1254, y: 110, w: 74, h: 130 },
       walls: [
@@ -1396,6 +1397,7 @@
     }
 
     game.time = 0;
+    game.countdownRemaining = lvl.countdown ? lvl.countdown : null;
     game.hitstop = 0;
     game.score = 0;
     game.spottedCount = 0;
@@ -1746,6 +1748,13 @@
 
     game.time += dt;
     game.globalTime += dt;
+    if (game.countdownRemaining !== null) {
+      game.countdownRemaining = Math.max(0, game.countdownRemaining - dt);
+      if (game.countdownRemaining <= 0) {
+        damagePlayer(PLAYER_CFG.maxHealth, "Time expired — sector lockdown initiated.");
+        return;
+      }
+    }
     if (game.bannerTimer > 0) {
       game.bannerTimer -= dt;
       if (game.bannerTimer <= 0) {
@@ -3372,7 +3381,14 @@
       ui.stealthText.textContent = "SHADOW";
     }
 
-    ui.timer.textContent = formatTime(game.time);
+    if (game.countdownRemaining !== null) {
+      ui.timer.textContent = formatTime(game.countdownRemaining);
+      ui.timer.classList.add("countdown-active");
+      ui.timer.classList.toggle("countdown-low", game.countdownRemaining <= 15);
+    } else {
+      ui.timer.textContent = formatTime(game.time);
+      ui.timer.classList.remove("countdown-active", "countdown-low");
+    }
     ui.score.textContent = String(game.score).padStart(4, "0");
     ui.btnMute.classList.toggle("muted", audio.muted);
     ui.btnMute.textContent = audio.muted ? "OFF" : "SFX";

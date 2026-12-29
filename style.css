@@ -353,6 +353,21 @@ body {
 }
 
 .hud-timer,
+.hud-timer.countdown-active {
+  color: var(--amber);
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(255, 190, 77, 0.45);
+}
+
+.hud-timer.countdown-low {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(255, 71, 87, 0.7);
+  animation: pulseAlert 0.55s infinite alternate;
+}
+
 .hud-score {
   font-family: var(--mono);
   font-size: 12px;
@@ -360,6 +375,21 @@ body {
   letter-spacing: 0.06em;
   min-width: 58px;
   text-align: right;
+}
+
+.hud-timer.countdown-active {
+  color: var(--amber);
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(255, 190, 77, 0.45);
+}
+
+.hud-timer.countdown-low {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(255, 71, 87, 0.7);
+  animation: pulseAlert 0.55s infinite alternate;
 }
 
 .hud-score {
