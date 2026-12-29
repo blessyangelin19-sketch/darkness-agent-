@@ -80,16 +80,21 @@
   // Save Storage
   // ---------------------------------------------------------------------------
   function loadSave() {
+    const defaults = { unlocked: 1, completed: [], best: {}, audio: { muted: false, volume: 0.36 } };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { unlocked: 1, best: {} };
+      if (!raw) return defaults;
       const parsed = JSON.parse(raw);
       return {
         unlocked: Math.max(1, Number(parsed.unlocked) || 1),
+        completed: Array.isArray(parsed.completed) ? parsed.completed : [],
         best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
+        audio: parsed.audio && typeof parsed.audio === "object"
+          ? { muted: Boolean(parsed.audio.muted), volume: clamp(Number(parsed.audio.volume ?? 0.36), 0, 1) }
+          : { muted: false, volume: 0.36 },
       };
     } catch {
-      return { unlocked: 1, best: {} };
+      return defaults;
     }
   }
 
@@ -2359,6 +2364,9 @@
 
     // Persist progression
     saveData.unlocked = Math.max(saveData.unlocked, Math.min(SECTORS.length, game.sectorIndex + 2));
+    if (!saveData.completed.includes(lvl.code)) {
+      saveData.completed.push(lvl.code);
+    }
     const prev = saveData.best[lvl.code];
     if (!prev || totalScore > prev.score) {
       saveData.best[lvl.code] = { score: totalScore, rank, time: game.time };
@@ -3656,9 +3664,14 @@
 
   const volSlider = document.getElementById("volume-slider");
   if (volSlider) {
+    volSlider.value = String(Math.round(saveData.audio.volume * 100));
+    audio.setVolume(saveData.audio.volume);
+    audio.setMuted(saveData.audio.muted);
     volSlider.addEventListener("input", () => {
       audio.unlock();
       audio.setVolume(Number(volSlider.value) / 100);
+      saveData.audio = { muted: audio.muted, volume: audio.volume };
+      writeSave(saveData);
       syncHUD();
     });
   }
@@ -3666,8 +3679,26 @@
   ui.btnMute.addEventListener("click", () => {
     audio.unlock();
     audio.setMuted(!audio.muted);
+    saveData.audio = { muted: audio.muted, volume: audio.volume };
+    writeSave(saveData);
     syncHUD();
   });
+
+  const btnResetProgress = document.getElementById("btn-reset-progress");
+  if (btnResetProgress) {
+    btnResetProgress.addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      saveData = loadSave();
+      audio.setVolume(saveData.audio.volume);
+      audio.setMuted(saveData.audio.muted);
+      if (volSlider) volSlider.value = String(Math.round(saveData.audio.volume * 100));
+      game.sectorIndex = 0;
+      loadSector(0, true);
+      game.mode = "title";
+      renderSectorSelect();
+      updateOverlays();
+    });
+  }
 
   ui.btnPause.addEventListener("click", togglePause);
   ui.btnResume.addEventListener("click", togglePause);

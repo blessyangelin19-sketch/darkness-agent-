@@ -742,6 +742,27 @@ kbd {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
+.save-bar {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: color 0.15s ease;
+}
+
+.btn-link:hover {
+  color: var(--danger);
+}
+
 .controls-drawer {
   margin-top: 16px;
   padding-top: 14px;
