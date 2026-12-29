@@ -1326,6 +1326,7 @@
         suspicion: 0, // 0..1
         alertTimer: 0,
         stunTimer: 0,
+        blindTimer: 0,
         waitTimer: 0,
         fireCooldown: 0.7,
         lastSeenX: p0.x,
@@ -1408,6 +1409,8 @@
     game.exposureLevel = 0;
     game.blackoutTimer = 0;
     game.bannerTimer = 6.5;
+    audio.stepAccum = 0;
+    audio.updateAmbient(0, !keepMode);
 
     const banner = document.getElementById("objective-banner");
     const bannerTag = document.getElementById("obj-banner-tag");
@@ -2348,8 +2351,9 @@
     writeSave(saveData);
 
     const isFinal = game.sectorIndex >= SECTORS.length - 1;
-    ui.clearTag.textContent = isFinal ? "CAMPAIGN COMPLETE // G0344" : `${lvl.code} // EXTRACTION COMPLETE`;
-    ui.clearTitle.textContent = isFinal ? "BLACK-SITE CLEARED" : "SECTOR CLEARED";
+    const clearedBoth = game.sectorIndex === 1;
+    ui.clearTag.textContent = isFinal ? "CAMPAIGN COMPLETE // G0344" : clearedBoth ? "VICTORY // BOTH LEVELS CLEARED" : `${lvl.code} // EXTRACTION COMPLETE`;
+    ui.clearTitle.textContent = isFinal ? "BLACK-SITE CLEARED" : clearedBoth ? "VICTORY" : "SECTOR CLEARED";
     ui.clearSub.textContent = game.spottedCount === 0 ? "PHANTOM RUN — Zero detections." : `Extracted with ${game.spottedCount} alert${game.spottedCount === 1 ? "" : "s"}.`;
     ui.clearRank.textContent = rank;
     ui.clearRank.classList.toggle("rank-s", rank === "S");
