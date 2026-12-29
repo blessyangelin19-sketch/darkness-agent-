@@ -2696,6 +2696,24 @@
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
     ctx.globalCompositeOperation = "lighter";
+    if (inBlackout && game.player) {
+      const pulse = 0.5 + 0.5 * Math.sin(game.globalTime * 8);
+      const bg = ctx.createRadialGradient(
+        game.player.x,
+        game.player.y,
+        18,
+        game.player.x,
+        game.player.y,
+        PLAYER_CFG.blackoutRadius * (0.9 + pulse * 0.08)
+      );
+      bg.addColorStop(0, "rgba(159, 122, 234, 0.16)");
+      bg.addColorStop(0.55, "rgba(85, 50, 150, 0.08)");
+      bg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(game.player.x, game.player.y, PLAYER_CFG.blackoutRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const l of game.lights) {
       if (l.disabledTimer > 0) continue;
       const grad = ctx.createRadialGradient(l.x, l.y, 4, l.x, l.y, l.radius * 0.78);
