@@ -409,7 +409,15 @@ body {
 
 .hud-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
+}
+
+.vol-slider {
+  width: 56px;
+  height: 4px;
+  accent-color: var(--cyan);
+  cursor: pointer;
 }
 
 .icon-btn {

@@ -114,6 +114,7 @@
       this.droneFilter = null;
       this.noiseBuffer = null;
       this.muted = false;
+      this.volume = 0.36;
       this.ready = false;
       this.stepAccum = 0;
     }
@@ -175,7 +176,15 @@
     setMuted(m) {
       this.muted = m;
       if (this.master && this.ctx) {
-        this.master.gain.setTargetAtTime(m ? 0 : 0.36, this.ctx.currentTime, 0.04);
+        this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    setVolume(v) {
+      this.volume = clamp(v, 0, 1);
+      if (this.volume > 0 && this.muted) this.muted = false;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.04);
       }
     }
 
@@ -3546,6 +3555,15 @@
       audio.unlock();
       triggerBlackout();
     }, { passive: false });
+  }
+
+  const volSlider = document.getElementById("volume-slider");
+  if (volSlider) {
+    volSlider.addEventListener("input", () => {
+      audio.unlock();
+      audio.setVolume(Number(volSlider.value) / 100);
+      syncHUD();
+    });
   }
 
   ui.btnMute.addEventListener("click", () => {
