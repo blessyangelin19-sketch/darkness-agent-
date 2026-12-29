@@ -1082,48 +1082,89 @@
     floorCanvas.width = lvl.width;
     floorCanvas.height = lvl.height;
     const f = floorCtx;
+    f.imageSmoothingEnabled = false;
 
     f.fillStyle = PALETTE.floorBase;
     f.fillRect(0, 0, lvl.width, lvl.height);
 
-    // Alternating subtle industrial floor tiles
-    const tile = 64;
+    // Crisp 32x32 procedural pixel-art industrial floor tiles
+    const tile = 32;
     for (let y = 0; y < lvl.height; y += tile) {
       for (let x = 0; x < lvl.width; x += tile) {
-        if (((x / tile) + (y / tile)) % 2 === 0) {
-          f.fillStyle = PALETTE.floorAlt;
-          f.fillRect(x, y, tile, tile);
+        const tx = x / tile;
+        const ty = y / tile;
+        const checker = (tx + ty) % 2 === 0;
+        const hash = ((tx * 73856093) ^ (ty * 19349663)) & 255;
+
+        // Base plate color
+        f.fillStyle = checker ? "#0e1520" : "#0b111a";
+        f.fillRect(x, y, tile, tile);
+
+        // Inner pixel bevel frame
+        f.fillStyle = checker ? "rgba(130, 195, 240, 0.045)" : "rgba(130, 195, 240, 0.03)";
+        f.fillRect(x + 2, y + 2, tile - 4, 2);
+        f.fillRect(x + 2, y + 2, 2, tile - 4);
+        f.fillStyle = "rgba(0, 0, 0, 0.25)";
+        f.fillRect(x + 2, y + tile - 4, tile - 4, 2);
+        f.fillRect(x + tile - 4, y + 2, 2, tile - 4);
+
+        // Occasional pixel-art floor grate vent
+        if (hash < 28 && x > 48 && y > 48 && x < lvl.width - 80 && y < lvl.height - 80) {
+          f.fillStyle = "#06090f";
+          f.fillRect(x + 4, y + 4, tile - 8, tile - 8);
+          f.fillStyle = "#182433";
+          for (let gy = 6; gy < tile - 6; gy += 4) {
+            f.fillRect(x + 6, y + gy, tile - 12, 2);
+          }
+          f.fillStyle = "rgba(62, 226, 255, 0.06)";
+          f.fillRect(x + 6, y + 6, tile - 12, 1);
+        } else {
+          // Corner pixel rivets
+          f.fillStyle = "rgba(135, 190, 230, 0.14)";
+          f.fillRect(x + 4, y + 4, 2, 2);
+          f.fillRect(x + tile - 6, y + 4, 2, 2);
+          f.fillRect(x + 4, y + tile - 6, 2, 2);
+          f.fillRect(x + tile - 6, y + tile - 6, 2, 2);
+          // Micro pixel grit
+          if (hash > 180) {
+            f.fillStyle = "rgba(255, 255, 255, 0.025)";
+            f.fillRect(x + 10 + (hash % 10), y + 10 + ((hash >> 2) % 10), 2, 2);
+          }
         }
-        // Subtle rivet dots in corners
-        f.fillStyle = "rgba(130, 185, 230, 0.08)";
-        f.fillRect(x + 4, y + 4, 2, 2);
-        f.fillRect(x + tile - 6, y + 4, 2, 2);
-        f.fillRect(x + 4, y + tile - 6, 2, 2);
-        f.fillRect(x + tile - 6, y + tile - 6, 2, 2);
+
+        // Tile seam
+        f.fillStyle = "rgba(4, 8, 14, 0.55)";
+        f.fillRect(x, y + tile - 1, tile, 1);
+        f.fillRect(x + tile - 1, y, 1, tile);
       }
     }
 
-    // Fine grid lines
-    f.strokeStyle = PALETTE.floorGrid;
-    f.lineWidth = 1;
-    f.beginPath();
-    for (let x = 0; x <= lvl.width; x += tile) {
-      f.moveTo(x + 0.5, 0);
-      f.lineTo(x + 0.5, lvl.height);
+    // Security Room distinct pixel-art deck zone
+    const sr = getSecurityRoom(lvl);
+    f.fillStyle = "#0d1a26";
+    f.fillRect(sr.x, sr.y, sr.w, sr.h);
+    for (let y = sr.y; y < sr.y + sr.h; y += 16) {
+      for (let x = sr.x; x < sr.x + sr.w; x += 16) {
+        if (((x - sr.x) / 16 + (y - sr.y) / 16) % 2 === 0) {
+          f.fillStyle = "rgba(62, 226, 255, 0.05)";
+          f.fillRect(x, y, 16, 16);
+        }
+      }
     }
-    for (let y = 0; y <= lvl.height; y += tile) {
-      f.moveTo(0, y + 0.5);
-      f.lineTo(lvl.width, y + 0.5);
-    }
-    f.stroke();
+    f.strokeStyle = "rgba(62, 226, 255, 0.28)";
+    f.lineWidth = 2;
+    f.strokeRect(sr.x + 1, sr.y + 1, sr.w - 2, sr.h - 2);
+    f.font = '700 12px "Cascadia Code", "Consolas", monospace';
+    f.fillStyle = "rgba(62, 226, 255, 0.42)";
+    f.fillText("SEC ROOM", sr.x + 8, sr.y + 16);
 
     // Subtle floor cables connecting each core to the extraction airlock
     const ax = lvl.airlock.x + lvl.airlock.w * 0.5;
     const ay = lvl.airlock.y + lvl.airlock.h * 0.5;
     f.save();
-    f.strokeStyle = "rgba(62, 226, 255, 0.12)";
-    f.lineWidth = 3;
-    f.setLineDash([10, 8]);
+    f.strokeStyle = "rgba(62, 226, 255, 0.14)";
+    f.lineWidth = 4;
+    f.setLineDash([8, 6]);
     for (const c of lvl.cores) {
       f.beginPath();
       f.moveTo(c.x, c.y);
@@ -1133,39 +1174,59 @@
     }
     f.restore();
 
-    // Extraction hazard border around airlock
+    // Extraction hazard border around airlock (pixel-stepped stripes)
     const al = lvl.airlock;
-    f.fillStyle = "rgba(15, 26, 36, 0.9)";
+    f.fillStyle = "#0b131e";
     f.fillRect(al.x - 6, al.y - 6, al.w + 12, al.h + 12);
     f.save();
     f.beginPath();
     f.rect(al.x - 4, al.y - 4, al.w + 8, al.h + 8);
     f.clip();
-    f.strokeStyle = "rgba(255, 190, 77, 0.25)";
-    f.lineWidth = 8;
-    for (let i = -al.h; i < al.w + al.h; i += 22) {
+    f.fillStyle = "rgba(255, 190, 77, 0.28)";
+    for (let i = -al.h; i < al.w + al.h; i += 20) {
       f.beginPath();
-      f.moveTo(al.x + i, al.y - 10);
-      f.lineTo(al.x + i - al.h, al.y + al.h + 10);
-      f.stroke();
+      f.moveTo(al.x + i, al.y - 8);
+      f.lineTo(al.x + i + 10, al.y - 8);
+      f.lineTo(al.x + i - al.h + 10, al.y + al.h + 8);
+      f.lineTo(al.x + i - al.h, al.y + al.h + 8);
+      f.closePath();
+      f.fill();
     }
     f.restore();
 
     // Stenciled sector markings on the floor
     f.save();
     f.font = '700 18px "Cascadia Code", "Consolas", monospace';
-    f.fillStyle = "rgba(130, 195, 235, 0.16)";
+    f.fillStyle = "rgba(130, 195, 235, 0.18)";
     f.textAlign = "left";
     for (const st of lvl.stencils || []) {
       f.fillText(st.text, st.x, st.y);
     }
     f.restore();
 
-    // Baked soft wall drop shadows
+    // Baked pixel-crisp wall drop shadows
     for (const w of lvl.walls) {
-      f.fillStyle = "rgba(0, 0, 0, 0.45)";
-      f.fillRect(w.x + 8, w.y + 10, w.w, w.h);
+      f.fillStyle = "rgba(0, 0, 0, 0.5)";
+      f.fillRect(w.x + 6, w.y + 8, w.w, w.h);
     }
+  }
+
+  function getSecurityRoom(lvl) {
+    // Dedicated security room placed cleanly in the upper-right / east wing of each sector
+    return {
+      x: lvl.width - 270,
+      y: 64,
+      w: 170,
+      h: 112,
+    };
+  }
+
+  function getPixelDoors(lvl) {
+    // Animated sliding security bulkhead doors placed along key corridor entrances
+    return [
+      { x: 220, y: 120, w: 28, h: 90, vertical: true },
+      { x: lvl.width - 330, y: lvl.airlock.y + 20, w: 28, h: 90, vertical: true },
+    ];
   }
 
   // ---------------------------------------------------------------------------
@@ -2460,25 +2521,100 @@
   }
 
   function renderWalls(target, walls) {
+    target.imageSmoothingEnabled = false;
+
+    // 1. Pixel-art Security Room consoles & blinking surveillance monitors
+    const sr = getSecurityRoom(game.level);
+    // Monitor console desk
+    target.fillStyle = "#162230";
+    target.fillRect(sr.x + 18, sr.y + 24, sr.w - 36, 26);
+    target.fillStyle = "#26384d";
+    target.fillRect(sr.x + 20, sr.y + 26, sr.w - 40, 20);
+    // Dual animated pixel CRT radar/CCTV screens
+    for (let i = 0; i < 3; i++) {
+      const mx = sr.x + 28 + i * 38;
+      const my = sr.y + 29;
+      target.fillStyle = "#08121c";
+      target.fillRect(mx, my, 28, 14);
+      const blink = Math.floor(game.globalTime * 4 + i * 1.3) % 2 === 0;
+      target.fillStyle = i === 1 ? (blink ? "#ffbe4d" : "#b87f24") : (blink ? "#3ee2ff" : "#1c7e99");
+      target.fillRect(mx + 2, my + 2, 24, 10);
+      // Scanline bars
+      target.fillStyle = "rgba(5, 12, 20, 0.45)";
+      target.fillRect(mx + 2, my + 5, 24, 2);
+      target.fillRect(mx + 2, my + 9, 24, 2);
+    }
+    // Small pixel operator chair
+    target.fillStyle = "#1b2735";
+    target.fillRect(sr.x + sr.w * 0.5 - 10, sr.y + 62, 20, 16);
+    target.fillStyle = "#2c3f54";
+    target.fillRect(sr.x + sr.w * 0.5 - 8, sr.y + 64, 16, 10);
+
+    // 2. Animated pixel-art sliding bulkhead doors
+    const doors = getPixelDoors(game.level);
+    for (const d of doors) {
+      const near = game.player && dist(game.player.x, game.player.y, d.x + d.w * 0.5, d.y + d.h * 0.5) < 76;
+      const slide = near ? d.h * 0.36 : 0;
+      // Frame posts
+      target.fillStyle = "#213042";
+      target.fillRect(d.x - 2, d.y - 6, d.w + 4, 8);
+      target.fillRect(d.x - 2, d.y + d.h - 2, d.w + 4, 8);
+      // Sliding door leaves
+      target.fillStyle = "#1a2634";
+      target.fillRect(d.x + 4, d.y + 2, d.w - 8, Math.max(4, d.h * 0.5 - 2 - slide));
+      target.fillRect(d.x + 4, d.y + d.h * 0.5 + slide, d.w - 8, Math.max(4, d.h * 0.5 - 2 - slide));
+      // Status LED strip
+      target.fillStyle = near ? PALETTE.success : PALETTE.amber;
+      target.fillRect(d.x + d.w * 0.5 - 2, d.y - 4, 4, 4);
+      target.fillRect(d.x + d.w * 0.5 - 2, d.y + d.h, 4, 4);
+    }
+
+    // 3. Raised pixel-art industrial walls & obstacles with rivets and bevels
     for (const w of walls) {
-      // Lower bevel side
-      target.fillStyle = PALETTE.wallFace;
+      // Lower 3D front face
+      target.fillStyle = "#0e151f";
       target.fillRect(w.x, w.y, w.w, w.h);
 
-      // Raised top cap
-      target.fillStyle = PALETTE.wallTop;
-      target.fillRect(w.x + 2, w.y + 2, Math.max(0, w.w - 4), Math.max(0, w.h - 6));
-
-      // Diagonal industrial panel hatch on larger blocks
-      if (w.w >= 48 && w.h >= 48) {
-        target.strokeStyle = "rgba(130, 195, 240, 0.08)";
-        target.lineWidth = 1;
-        target.strokeRect(w.x + 8, w.y + 8, w.w - 16, w.h - 18);
+      // Vertical steel ribs on front face
+      if (w.h >= 24) {
+        target.fillStyle = "#15202e";
+        for (let rx = w.x + 4; rx < w.x + w.w - 6; rx += 12) {
+          target.fillRect(rx, w.y + w.h - 8, 6, 6);
+        }
       }
 
-      // Top rim highlight
-      target.fillStyle = PALETTE.wallHighlight;
+      // Raised top pixel cap
+      target.fillStyle = "#1c2838";
+      target.fillRect(w.x + 2, w.y + 2, Math.max(0, w.w - 4), Math.max(0, w.h - 10));
+
+      // Top highlight pixel edge
+      target.fillStyle = "rgba(165, 224, 255, 0.18)";
       target.fillRect(w.x + 2, w.y + 2, Math.max(0, w.w - 4), 2);
+      target.fillRect(w.x + 2, w.y + 2, 2, Math.max(0, w.h - 10));
+
+      // Corner rivets
+      target.fillStyle = "rgba(130, 195, 240, 0.22)";
+      if (w.w >= 20 && w.h >= 20) {
+        target.fillRect(w.x + 5, w.y + 5, 2, 2);
+        target.fillRect(w.x + w.w - 7, w.y + 5, 2, 2);
+        target.fillRect(w.x + 5, w.y + w.h - 12, 2, 2);
+        target.fillRect(w.x + w.w - 7, w.y + w.h - 12, 2, 2);
+      }
+
+      // Server rack LEDs / tactical crate cross-brace on interior obstacles
+      if (w.w >= 48 && w.h >= 48) {
+        // Tactical crate pixel cross-brace
+        target.fillStyle = "#131c28";
+        target.fillRect(w.x + 8, w.y + 8, w.w - 16, w.h - 22);
+        target.fillStyle = "rgba(62, 226, 255, 0.12)";
+        target.fillRect(w.x + 10, w.y + 10, w.w - 20, 2);
+        // Animated LED status dots
+        const on = Math.floor(game.globalTime * 3 + w.x) % 2 === 0;
+        target.fillStyle = on ? PALETTE.cyan : PALETTE.amber;
+        target.fillRect(w.x + 12, w.y + 14, 3, 3);
+        target.fillStyle = on ? PALETTE.success : "#1d3d33";
+        target.fillRect(w.x + 18, w.y + 14, 3, 3);
+      }
     }
   }
 
