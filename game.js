@@ -2862,34 +2862,56 @@
     }
 
     target.rotate(p.angle);
-    const bob = Math.sin(p.walkCycle) * 1.5;
+    const moveMag = clamp(Math.hypot(p.vx, p.vy) / PLAYER_CFG.walkSpeed, 0, 1.3);
+    const stride = Math.sin(p.walkCycle) * 5.2 * Math.min(1, moveMag);
+    const sway = Math.cos(p.walkCycle) * 1.4 * Math.min(1, moveMag);
+    const breathe = moveMag < 0.08 ? Math.sin(game.globalTime * 3.2) * 0.65 : 0;
+    const lean = p.sprinting ? 2.2 : p.dashTime > 0 ? 3.5 : 0;
 
-    // Tactical cloak shoulders
+    // Grounded contact shadow
+    target.fillStyle = "rgba(0, 0, 0, 0.5)";
+    target.beginPath();
+    target.ellipse(-2, 4, 13, 10, 0, 0, Math.PI * 2);
+    target.fill();
+
+    // Animated stealth boots/legs
+    target.fillStyle = "#0f1926";
+    target.fillRect(-4 + stride, -9, 7, 5);
+    target.fillRect(-4 - stride, 4, 7, 5);
+
+    // Subtle left swinging arm
+    target.fillStyle = p.inLight ? "#1b2b3e" : "#0e192a";
+    target.fillRect(-1 - stride * 0.6 + lean, -14 + sway * 0.3, 10, 4);
+
+    // Tactical armor torso & cloak shoulders
+    const accent = p.dashTime > 0 ? "#ffffff" : PALETTE.cyan;
     target.fillStyle = p.inLight ? "#192638" : "#0b1322";
-    target.strokeStyle = p.dashTime > 0 ? "#ffffff" : PALETTE.cyan;
+    target.strokeStyle = accent;
     target.lineWidth = p.dashTime > 0 ? 2.4 : 1.7;
     target.beginPath();
-    target.roundRect(-8, -12 + bob * 0.25, 14, 24, 6);
+    target.roundRect(-8 + lean, -12 + sway * 0.25 - breathe * 0.4, 14, 24, 5);
     target.fill();
     target.stroke();
 
-    // Silenced EMP pistol
+    // Right arm holding silenced EMP pistol
+    target.fillStyle = p.inLight ? "#1b2b3e" : "#0e192a";
+    target.fillRect(0 + lean, 7, 10, 4);
     target.fillStyle = "#1f2e3f";
-    target.fillRect(6, 5, 13, 3.5);
+    target.fillRect(6 + lean, 5, 13, 3.5);
     target.fillStyle = PALETTE.cyan;
-    target.fillRect(15, 5.5, 4, 2.5);
+    target.fillRect(15 + lean, 5.5, 4, 2.5);
 
     if (p.muzzleFlash > 0) {
       target.fillStyle = "#c8f8ff";
       target.beginPath();
-      target.arc(21, 6.5, 6, 0, Math.PI * 2);
+      target.arc(21 + lean, 6.5, 6, 0, Math.PI * 2);
       target.fill();
     }
 
-    // Hood / Helmet
+    // Hood / Helmet with subtle breathing offset
     target.fillStyle = p.inLight ? "#152030" : "#090f1c";
     target.beginPath();
-    target.arc(1, 0, 8.2, 0, Math.PI * 2);
+    target.arc(1 + lean + breathe * 0.3, 0, 8.2, 0, Math.PI * 2);
     target.fill();
     target.stroke();
 
