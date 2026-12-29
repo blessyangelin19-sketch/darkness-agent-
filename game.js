@@ -3300,6 +3300,13 @@
   ui.btnResume.addEventListener("click", togglePause);
 
   ui.btnRestartPause.addEventListener("click", () => loadSector(game.sectorIndex));
+  const btnRestartTitle = document.getElementById("btn-restart-title");
+  if (btnRestartTitle) {
+    btnRestartTitle.addEventListener("click", () => {
+      audio.unlock();
+      loadSector(game.sectorIndex);
+    });
+  }
   ui.btnRetryClear.addEventListener("click", () => loadSector(game.sectorIndex));
   ui.btnRetryFail.addEventListener("click", () => loadSector(game.sectorIndex));
 
