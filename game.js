@@ -1909,6 +1909,10 @@
       if (g.state === "alert") {
         anyAlert = 1;
         g.alertTimer = sees ? 4.2 : g.alertTimer;
+        if (!blinded && p.dashTime <= 0 && dist(g.x, g.y, p.x, p.y) < 30) {
+          damagePlayer(PLAYER_CFG.maxHealth, "Captured by sector security.");
+          return;
+        }
         const angToTarget = Math.atan2(g.lastSeenY - g.y, g.lastSeenX - g.x);
         g.angle = lerpAngle(g.angle, angToTarget, dt * 8.5);
 
