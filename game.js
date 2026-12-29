@@ -1063,6 +1063,8 @@
     mouseY: 360,
     worldMouseX: 640,
     worldMouseY: 360,
+    joyX: 0,
+    joyY: 0,
   };
 
   const game = {
@@ -1821,6 +1823,10 @@
     if (input.keys.has("KeyS") || input.keys.has("ArrowDown")) iy += 1;
     if (input.keys.has("KeyA") || input.keys.has("ArrowLeft")) ix -= 1;
     if (input.keys.has("KeyD") || input.keys.has("ArrowRight")) ix += 1;
+    if (Math.abs(input.joyX) > 0.08 || Math.abs(input.joyY) > 0.08) {
+      ix += input.joyX;
+      iy += input.joyY;
+    }
     if (ix !== 0 || iy !== 0) {
       const m = Math.hypot(ix, iy);
       ix /= m;
@@ -3445,6 +3451,8 @@
     if (banner) banner.classList.toggle("hidden", game.mode !== "playing");
     const blkBtn = document.getElementById("btn-blackout");
     if (blkBtn) blkBtn.classList.toggle("hidden", game.mode !== "playing");
+    const joyEl = document.getElementById("virtual-joystick");
+    if (joyEl) joyEl.classList.toggle("hidden", game.mode !== "playing");
     ui.overlayTitle.classList.toggle("hidden", game.mode !== "title");
     ui.overlayPause.classList.toggle("hidden", game.mode !== "paused");
     ui.overlayClear.classList.toggle("hidden", game.mode !== "sector_clear");
@@ -3573,6 +3581,54 @@
       audio.unlock();
       triggerBlackout();
     }, { passive: false });
+  }
+
+  // Virtual Joystick (Touch & Pointer support for Android / Tablets)
+  const joyWrap = document.getElementById("virtual-joystick");
+  const joyKnob = document.getElementById("joystick-knob");
+  if (joyWrap && joyKnob) {
+    const maxR = 38;
+    let joyPointerId = null;
+
+    const updateJoy = (clientX, clientY) => {
+      const rect = joyWrap.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) {
+        dx = (dx / d) * maxR;
+        dy = (dy / d) * maxR;
+      }
+      input.joyX = dx / maxR;
+      input.joyY = dy / maxR;
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+
+    const resetJoy = () => {
+      joyPointerId = null;
+      input.joyX = 0;
+      input.joyY = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    };
+
+    joyWrap.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      audio.unlock();
+      joyPointerId = e.pointerId;
+      joyWrap.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyWrap.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyWrap.addEventListener("pointerup", (e) => {
+      if (e.pointerId === joyPointerId) resetJoy();
+    });
+    joyWrap.addEventListener("pointercancel", resetJoy);
   }
 
   const volSlider = document.getElementById("volume-slider");

@@ -835,6 +835,49 @@ kbd {
   color: var(--text-main);
 }
 
+.joystick {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  width: 112px;
+  height: 112px;
+  z-index: 6;
+  display: none;
+  touch-action: none;
+}
+
+.joystick-base {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(9, 14, 22, 0.56);
+  border: 2px solid rgba(62, 226, 255, 0.35);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(110, 234, 255, 0.9), rgba(62, 226, 255, 0.4));
+  border: 1.5px solid rgba(200, 248, 255, 0.75);
+  box-shadow: 0 0 14px rgba(62, 226, 255, 0.5);
+  pointer-events: none;
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .joystick {
+    display: block;
+  }
+}
+
 .ability-btn {
   position: absolute;
   right: 18px;
