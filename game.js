@@ -3350,20 +3350,24 @@
     const blkBtn = document.getElementById("btn-blackout");
     const blkBtnFill = document.getElementById("btn-blackout-fill");
     const blkBtnStatus = document.getElementById("btn-blackout-status");
+    const blkReadout = document.getElementById("hud-blackout-readout");
     if (blkBtn && blkBtnFill && blkBtnStatus) {
       blkBtnFill.style.width = `${blkPct}%`;
       if (game.blackoutTimer > 0) {
         blkBtn.classList.add("active");
         blkBtn.classList.remove("low");
         blkBtnStatus.textContent = `ACTIVE · ${game.blackoutTimer.toFixed(1)}s`;
+        if (blkReadout) blkReadout.textContent = `${game.blackoutTimer.toFixed(1)}s`;
       } else if (p.blackoutEnergy < PLAYER_CFG.blackoutCost) {
         blkBtn.classList.remove("active");
         blkBtn.classList.add("low");
         const eta = ((PLAYER_CFG.blackoutCost - p.blackoutEnergy) / PLAYER_CFG.blackoutRecharge).toFixed(1);
         blkBtnStatus.textContent = `${blkPct}% · ${eta}s`;
+        if (blkReadout) blkReadout.textContent = `${eta}s`;
       } else {
         blkBtn.classList.remove("active", "low");
         blkBtnStatus.textContent = `${blkPct}% · READY`;
+        if (blkReadout) blkReadout.textContent = "RDY";
       }
     }
 
