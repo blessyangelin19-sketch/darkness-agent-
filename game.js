@@ -1578,20 +1578,28 @@
     game.blackoutTimer = PLAYER_CFG.blackoutDuration;
     const rad = PLAYER_CFG.blackoutRadius;
 
+    let blindedCount = 0;
     for (const g of game.guards) {
       if (dist(p.x, p.y, g.x, g.y) <= rad) {
         g.blindTimer = PLAYER_CFG.blackoutDuration;
         g.suspicion = 0;
         g.telegraph = 0;
         if (g.state === "alert") g.state = "suspicious";
+        blindedCount += 1;
         spawnParticles(g.x, g.y, 10, "#9f7aea", 40, 140, 0.4, 2.2);
       }
     }
+    let camDisabledCount = 0;
     for (const c of game.cameras) {
       if (dist(p.x, p.y, c.x, c.y) <= rad) {
         c.disabledTimer = Math.max(c.disabledTimer, PLAYER_CFG.blackoutDuration);
         c.suspicion = 0;
+        camDisabledCount += 1;
       }
+    }
+    const blkBonus = blindedCount * 100 + camDisabledCount * 50;
+    if (blkBonus > 0) {
+      game.score += blkBonus;
     }
     for (const l of game.lights) {
       if (dist(p.x, p.y, l.x, l.y) <= rad) {
@@ -1601,7 +1609,7 @@
 
     spawnRing(p.x, p.y, rad, "rgba(159, 122, 234, 0.85)", 0.75, 3);
     spawnParticles(p.x, p.y, 26, "#9f7aea", 70, 240, 0.55, 2.8);
-    spawnText(p.x, p.y - 28, "BLACKOUT ACTIVE", "#c3a6ff");
+    spawnText(p.x, p.y - 28, blkBonus > 0 ? `BLACKOUT +${blkBonus}` : "BLACKOUT ACTIVE", "#c3a6ff");
     addShake(5);
     audio.playEmpHit();
     syncHUD();
