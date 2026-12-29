@@ -72,13 +72,23 @@
     <footer id="controls-bar" class="controls-bar hidden">
       <span><kbd>WASD</kbd> Move</span>
       <span><kbd>Shift</kbd> Sprint</span>
-      <span><kbd>Space</kbd>/<kbd>RMB</kbd> Phase Dash</span>
+      <span><kbd>Space</kbd> Blackout</span>
+      <span><kbd>RMB</kbd> Phase Dash</span>
       <span><kbd>LMB</kbd> EMP Dart</span>
-      <span><kbd>F</kbd> Blackout</span>
       <span><kbd>Q</kbd> Lure</span>
       <span><kbd>E</kbd> Boost Hack</span>
       <span><kbd>R</kbd> Restart</span>
     </footer>
+
+    <!-- On-Screen Blackout Ability Button (Desktop & Mobile) -->
+    <button id="btn-blackout" class="ability-btn hidden" type="button" aria-label="Activate Blackout (Space)">
+      <div class="ability-btn-fill" id="btn-blackout-fill"></div>
+      <div class="ability-btn-content">
+        <span class="ability-title">BLACKOUT</span>
+        <span class="ability-status" id="btn-blackout-status">100% · READY</span>
+        <span class="ability-key">SPACE</span>
+      </div>
+    </button>
 
     <!-- Title Overlay -->
     <section id="overlay-title" class="overlay">

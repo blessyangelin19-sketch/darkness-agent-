@@ -3229,10 +3229,30 @@
     }
     ui.emp.innerHTML = eHtml;
 
-    // Blackout energy bar
+    // Blackout energy bar + on-screen ability button
+    const blkPct = Math.round((p.blackoutEnergy / PLAYER_CFG.maxBlackoutEnergy) * 100);
     const blkFill = document.getElementById("hud-blackout-fill");
     if (blkFill) {
-      blkFill.style.width = `${Math.round((p.blackoutEnergy / PLAYER_CFG.maxBlackoutEnergy) * 100)}%`;
+      blkFill.style.width = `${blkPct}%`;
+    }
+    const blkBtn = document.getElementById("btn-blackout");
+    const blkBtnFill = document.getElementById("btn-blackout-fill");
+    const blkBtnStatus = document.getElementById("btn-blackout-status");
+    if (blkBtn && blkBtnFill && blkBtnStatus) {
+      blkBtnFill.style.width = `${blkPct}%`;
+      if (game.blackoutTimer > 0) {
+        blkBtn.classList.add("active");
+        blkBtn.classList.remove("low");
+        blkBtnStatus.textContent = `ACTIVE · ${game.blackoutTimer.toFixed(1)}s`;
+      } else if (p.blackoutEnergy < PLAYER_CFG.blackoutCost) {
+        blkBtn.classList.remove("active");
+        blkBtn.classList.add("low");
+        const eta = ((PLAYER_CFG.blackoutCost - p.blackoutEnergy) / PLAYER_CFG.blackoutRecharge).toFixed(1);
+        blkBtnStatus.textContent = `${blkPct}% · ${eta}s`;
+      } else {
+        blkBtn.classList.remove("active", "low");
+        blkBtnStatus.textContent = `${blkPct}% · READY`;
+      }
     }
 
     const hacked = game.cores.filter((c) => c.hacked).length;
@@ -3267,6 +3287,8 @@
     const showHud = game.mode === "playing" || game.mode === "paused";
     ui.hud.classList.toggle("hidden", !showHud);
     ui.controlsBar.classList.toggle("hidden", game.mode !== "playing");
+    const blkBtn = document.getElementById("btn-blackout");
+    if (blkBtn) blkBtn.classList.toggle("hidden", game.mode !== "playing");
     ui.overlayTitle.classList.toggle("hidden", game.mode !== "title");
     ui.overlayPause.classList.toggle("hidden", game.mode !== "paused");
     ui.overlayClear.classList.toggle("hidden", game.mode !== "sector_clear");
@@ -3340,7 +3362,7 @@
     if (game.mode !== "playing") return;
 
     if (e.code === "Space" && !e.repeat) {
-      triggerDash();
+      triggerBlackout();
     } else if ((e.code === "KeyF" || e.code === "KeyB") && !e.repeat) {
       triggerBlackout();
     } else if (e.code === "KeyQ" && !e.repeat) {
@@ -3382,6 +3404,20 @@
   ui.btnBriefing.addEventListener("click", () => {
     ui.controlsDrawer.classList.toggle("hidden");
   });
+
+  const btnBlackout = document.getElementById("btn-blackout");
+  if (btnBlackout) {
+    btnBlackout.addEventListener("click", (e) => {
+      e.preventDefault();
+      audio.unlock();
+      triggerBlackout();
+    });
+    btnBlackout.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      audio.unlock();
+      triggerBlackout();
+    }, { passive: false });
+  }
 
   ui.btnMute.addEventListener("click", () => {
     audio.unlock();
