@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0344: Darkness Agent</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="G0344: Darkness Agent game canvas"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <!-- In-Game Minimal Tactical HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group hud-left">
+        <div class="hud-badge">
+          <span class="badge-code" id="hud-sector-code">SEC-01</span>
+          <span class="badge-name" id="hud-sector-name">BLACKOUT ENTRY</span>
+        </div>
+        <div class="hud-meters">
+          <div class="meter-row">
+            <span class="meter-label">VIT</span>
+            <div id="hud-health" class="pip-row" aria-label="Health"></div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">PHS</span>
+            <div class="bar-track">
+              <div id="hud-energy-fill" class="bar-fill energy-fill"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">EMP</span>
+            <div id="hud-emp" class="pip-row" aria-label="EMP Charges"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="objective-panel">
+          <span class="obj-label">CORES</span>
+          <span class="obj-value" id="hud-cores">0 / 2</span>
+          <span class="obj-divider"></span>
+          <span class="obj-status" id="hud-airlock">AIRLOCK LOCKED</span>
+        </div>
+        <div class="alert-bar-wrap" id="hud-alert-wrap">
+          <div id="hud-alert-fill" class="alert-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="stealth-pill shadow" id="hud-stealth">
+          <span class="stealth-dot"></span>
+          <span id="hud-stealth-text">SHADOW</span>
+        </div>
+        <div class="hud-timer" id="hud-timer">00:00.0</div>
+        <div class="hud-score" id="hud-score">0000</div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">SFX</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause">II</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Bottom Controls Strip -->
+    <footer id="controls-bar" class="controls-bar hidden">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>Shift</kbd> Sprint</span>
+      <span><kbd>Space</kbd>/<kbd>RMB</kbd> Phase Dash</span>
+      <span><kbd>LMB</kbd> EMP Dart</span>
+      <span><kbd>Q</kbd> Lure</span>
+      <span><kbd>E</kbd> Boost Hack</span>
+      <span><kbd>R</kbd> Restart</span>
+    </footer>
+
+    <!-- Title Overlay -->
+    <section id="overlay-title" class="overlay">
+      <div class="title-card">
+        <div class="dossier-tag">CLASSIFIED // BLACK-SITE OP</div>
+        <div class="agent-code">G0344</div>
+        <h1 class="game-title">DARKNESS AGENT</h1>
+        <p class="title-sub">
+          Stay in shadow. Bypass optical sweeps. Upload every data core and extract unseen.
+        </p>
+
+        <div class="sector-select" id="sector-select"></div>
+
+        <div class="btn-row">
+          <button id="btn-deploy" class="btn btn-primary" type="button">DEPLOY</button>
+          <button id="btn-briefing" class="btn btn-ghost" type="button">CONTROLS</button>
+        </div>
+
+        <div id="controls-drawer" class="controls-drawer hidden">
+          <div class="ctrl-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Move agent quietly</span></div>
+            <div><kbd>Shift</kbd><span>Sprint (emits noise rings)</span></div>
+            <div><kbd>Space</kbd> / <kbd>Right Click</kbd><span>Shadow Phase Dash</span></div>
+            <div><kbd>Left Click</kbd><span>Fire EMP Dart / Silent Takedown</span></div>
+            <div><kbd>Q</kbd><span>Toss acoustic Lure Ping at cursor</span></div>
+            <div><kbd>E</kbd><span>Speed up Data Core hack</span></div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause mission</span></div>
+            <div><kbd>R</kbd> / <kbd>M</kbd><span>Restart sector / Toggle audio</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="modal-card">
+        <div class="dossier-tag">SYSTEM SUSPENDED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">RESTART SECTOR</button>
+          <button id="btn-title-pause" class="btn btn-ghost" type="button">ABORT TO TITLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sector Clear / Victory Overlay -->
+    <section id="overlay-clear" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="dossier-tag" id="clear-tag">EXTRACTION COMPLETE</div>
+        <div class="rank-row">
+          <div>
+            <h2 class="modal-title" id="clear-title">SECTOR CLEARED</h2>
+            <p class="modal-sub" id="clear-sub">All data cores secured.</p>
+          </div>
+          <div class="rank-badge" id="clear-rank">S</div>
+        </div>
+
+        <div class="stats-grid" id="clear-stats"></div>
+
+        <div class="modal-actions row">
+          <button id="btn-next-sector" class="btn btn-primary" type="button">NEXT SECTOR</button>
+          <button id="btn-retry-clear" class="btn btn-secondary" type="button">REPLAY</button>
+          <button id="btn-title-clear" class="btn btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-fail" class="overlay hidden">
+      <div class="modal-card fail">
+        <div class="dossier-tag danger">SIGNAL LOST</div>
+        <h2 class="modal-title">COMPROMISED</h2>
+        <p class="modal-sub" id="fail-reason">Operative G0344 was neutralized inside the sector.</p>
+        <div class="stats-grid compact" id="fail-stats"></div>
+        <div class="modal-actions row">
+          <button id="btn-retry-fail" class="btn btn-primary danger-btn" type="button">RETRY SECTOR</button>
+          <button id="btn-title-fail" class="btn btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
