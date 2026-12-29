@@ -37,6 +37,9 @@
     dashCooldown: 0.28,
     maxEmp: 3,
     empRecharge: 9.0,
+    maxBlackout: 2,
+    blackoutDuration: 5.0,
+    blackoutRadius: 380,
     takedownRange: 48,
     lureCooldown: 2.2,
     invulnAfterHit: 0.85,
@@ -1250,6 +1253,7 @@
       energy: PLAYER_CFG.maxEnergy,
       emp: PLAYER_CFG.maxEmp,
       empTimer: 0,
+      blackout: PLAYER_CFG.maxBlackout,
       dashTime: 0,
       dashCooldown: 0,
       dashDirX: 1,
@@ -1367,6 +1371,7 @@
     game.alertGlobal = 0;
     game.airlockOpen = false;
     game.exposureLevel = 0;
+    game.blackoutTimer = 0;
 
     game.cam.x = lvl.spawn.x;
     game.cam.y = lvl.spawn.y;
@@ -1509,6 +1514,46 @@
     addShake(2.2);
     spawnParticles(p.x + Math.cos(a) * 16, p.y + Math.sin(a) * 16, 6, PALETTE.cyan, 40, 130, 0.2, 2);
     audio.playEmpFire();
+  }
+
+  function triggerBlackout() {
+    const p = game.player;
+    if (!p || game.mode !== "playing") return;
+    if (p.blackout <= 0) {
+      spawnText(p.x, p.y - 24, "NO BLACKOUT CHARGES", "#c3a6ff");
+      return;
+    }
+    p.blackout -= 1;
+    game.blackoutTimer = PLAYER_CFG.blackoutDuration;
+    const rad = PLAYER_CFG.blackoutRadius;
+
+    for (const g of game.guards) {
+      if (dist(p.x, p.y, g.x, g.y) <= rad) {
+        g.blindTimer = PLAYER_CFG.blackoutDuration;
+        g.suspicion = 0;
+        g.telegraph = 0;
+        if (g.state === "alert") g.state = "suspicious";
+        spawnParticles(g.x, g.y, 10, "#9f7aea", 40, 140, 0.4, 2.2);
+      }
+    }
+    for (const c of game.cameras) {
+      if (dist(p.x, p.y, c.x, c.y) <= rad) {
+        c.disabledTimer = Math.max(c.disabledTimer, PLAYER_CFG.blackoutDuration);
+        c.suspicion = 0;
+      }
+    }
+    for (const l of game.lights) {
+      if (dist(p.x, p.y, l.x, l.y) <= rad) {
+        l.disabledTimer = Math.max(l.disabledTimer, PLAYER_CFG.blackoutDuration);
+      }
+    }
+
+    spawnRing(p.x, p.y, rad, "rgba(159, 122, 234, 0.85)", 0.75, 3);
+    spawnParticles(p.x, p.y, 26, "#9f7aea", 70, 240, 0.55, 2.8);
+    spawnText(p.x, p.y - 28, "BLACKOUT ACTIVE", "#c3a6ff");
+    addShake(5);
+    audio.playEmpHit();
+    syncHUD();
   }
 
   function triggerLure() {
@@ -1666,6 +1711,7 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.lureCooldown = Math.max(0, p.lureCooldown - dt);
     p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
+    if (game.blackoutTimer > 0) game.blackoutTimer = Math.max(0, game.blackoutTimer - dt);
     p.energy = Math.min(PLAYER_CFG.maxEnergy, p.energy + PLAYER_CFG.energyRegen * dt);
 
     if (p.emp < PLAYER_CFG.maxEmp) {
@@ -1799,6 +1845,10 @@
 
     // Update guards
     for (const g of game.guards) {
+      if (g.blindTimer > 0) {
+        g.blindTimer = Math.max(0, g.blindTimer - dt);
+        g.suspicion = Math.max(0, g.suspicion - dt * 1.2);
+      }
       if (g.state === "stunned") {
         g.stunTimer -= dt;
         if (Math.random() < dt * 5) {
@@ -1814,8 +1864,9 @@
         continue;
       }
 
-      const sees = p.dashTime <= 0 && isPointInCone(p.x, p.y, g.x, g.y, g.angle, g.fov, g.range);
-      const proximitySense = p.dashTime <= 0 && dist(p.x, p.y, g.x, g.y) < 38 && hasLineOfSight(g.x, g.y, p.x, p.y, lvl.walls);
+      const blinded = g.blindTimer > 0;
+      const sees = !blinded && p.dashTime <= 0 && isPointInCone(p.x, p.y, g.x, g.y, g.angle, g.fov, g.range);
+      const proximitySense = !blinded && p.dashTime <= 0 && dist(p.x, p.y, g.x, g.y) < 38 && hasLineOfSight(g.x, g.y, p.x, p.y, lvl.walls);
 
       if (sees || proximitySense) {
         g.lastSeenX = p.x;
@@ -2307,7 +2358,7 @@
 
     // 5. Compute raycast vision cones once per frame (reused for darkness + beams!)
     const guardCones = game.guards.map((g) => {
-      if (g.state === "stunned") return null;
+      if (g.state === "stunned" || g.blindTimer > 0) return null;
       return computeConeVisibility(g.x, g.y, g.angle, g.fov, g.range, game.segments, 22);
     });
     const camCones = game.cameras.map((c) => {
@@ -2440,7 +2491,8 @@
     const lc = lightCtx;
     lc.globalCompositeOperation = "source-over";
     lc.clearRect(0, 0, view.w, view.h);
-    lc.fillStyle = game.mode === "title" ? "rgba(3, 6, 12, 0.72)" : PALETTE.shadowDarkness;
+    const inBlackout = game.blackoutTimer > 0;
+    lc.fillStyle = game.mode === "title" ? "rgba(3, 6, 12, 0.72)" : inBlackout ? "rgba(2, 3, 9, 0.92)" : PALETTE.shadowDarkness;
     lc.fillRect(0, 0, view.w, view.h);
 
     lc.save();
@@ -3170,6 +3222,16 @@
     }
     ui.emp.innerHTML = eHtml;
 
+    // Blackout pips
+    const blkEl = document.getElementById("hud-blackout");
+    if (blkEl) {
+      let bHtml = "";
+      for (let i = 0; i < PLAYER_CFG.maxBlackout; i++) {
+        bHtml += `<span class="${i < p.blackout ? "pip blk-on" : "pip"}"></span>`;
+      }
+      blkEl.innerHTML = bHtml;
+    }
+
     const hacked = game.cores.filter((c) => c.hacked).length;
     ui.cores.textContent = `${hacked} / ${game.cores.length}`;
     ui.airlock.textContent = game.airlockOpen ? "EXTRACTION OPEN" : "AIRLOCK LOCKED";
@@ -3276,6 +3338,8 @@
 
     if (e.code === "Space" && !e.repeat) {
       triggerDash();
+    } else if ((e.code === "KeyF" || e.code === "KeyB") && !e.repeat) {
+      triggerBlackout();
     } else if (e.code === "KeyQ" && !e.repeat) {
       triggerLure();
     }

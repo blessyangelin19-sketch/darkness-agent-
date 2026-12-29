@@ -189,6 +189,12 @@ body {
   border-color: rgba(62, 226, 255, 0.4);
 }
 
+.pip.blk-on {
+  background: #9f7aea;
+  border-color: rgba(190, 155, 255, 0.85);
+  box-shadow: 0 0 10px rgba(159, 122, 234, 0.6);
+}
+
 .bar-track {
   position: relative;
   flex: 1;
