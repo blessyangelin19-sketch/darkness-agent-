@@ -2741,6 +2741,23 @@
   }
 
   function renderGuards(target) {
+    // Draw subtle predefined patrol path lines for tactical readability
+    target.save();
+    target.strokeStyle = "rgba(255, 190, 77, 0.12)";
+    target.lineWidth = 1.5;
+    target.setLineDash([6, 8]);
+    for (const g of game.guards) {
+      if (g.state === "stunned" || !g.patrol || g.patrol.length < 2) continue;
+      target.beginPath();
+      target.moveTo(g.patrol[0].x, g.patrol[0].y);
+      for (let i = 1; i < g.patrol.length; i++) {
+        target.lineTo(g.patrol[i].x, g.patrol[i].y);
+      }
+      target.closePath();
+      target.stroke();
+    }
+    target.restore();
+
     for (const g of game.guards) {
       target.save();
       target.translate(g.x, g.y);
@@ -2772,6 +2789,7 @@
 
       target.rotate(g.angle);
       const bob = Math.sin(g.walkCycle) * 1.6;
+      const stride = g.waitTimer > 0 ? 0 : Math.sin(g.walkCycle) * 4.5;
 
       // Ground shadow
       target.fillStyle = "rgba(0,0,0,0.45)";
@@ -2779,9 +2797,17 @@
       target.ellipse(-2, 4, 15, 12, 0, 0, Math.PI * 2);
       target.fill();
 
-      // Shoulders
+      // Animated patrolling boots/legs
+      target.fillStyle = "#121a24";
+      target.fillRect(-4 + stride, -9, 7, 5);
+      target.fillRect(-4 - stride, 4, 7, 5);
+
+      // Swinging left arm
       const armor = g.state === "alert" ? "#5e222a" : g.state === "suspicious" ? "#4e3c20" : "#283444";
       target.fillStyle = armor;
+      target.fillRect(-1 - stride * 0.5, -15, 9, 4);
+
+      // Shoulders
       target.strokeStyle = g.state === "alert" ? PALETTE.danger : g.state === "suspicious" ? PALETTE.amber : "#56708a";
       target.lineWidth = 1.6;
       target.beginPath();
